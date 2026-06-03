@@ -2,6 +2,7 @@
 token.json
 credentials.json
 screenshots/
+manuals/
 __pycache__/
 *.pyc
 .venv/
