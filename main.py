@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 
 from agent.explorer import explore
 from output.builder import save_markdown
+from output.html_builder import save_html
 from output.google_docs import publish_to_google_docs
 
 load_dotenv()
@@ -21,9 +22,9 @@ def main(url: str, no_google_docs: bool):
     if username:
         password = click.prompt("密碼", hide_input=True)
 
-    api_key = os.environ.get("GEMINI_API_KEY", "")
+    api_key = os.environ.get("GROQ_API_KEY", "")
     if not api_key:
-        click.echo("[錯誤] 請在 .env 設定 GEMINI_API_KEY", err=True)
+        click.echo("[錯誤] 請在 .env 設定 GROQ_API_KEY", err=True)
         raise SystemExit(1)
 
     today = date.today().isoformat()
@@ -40,6 +41,9 @@ def main(url: str, no_google_docs: bool):
 
     md_path = save_markdown(records, site_url=site_url, date=today)
     click.echo(f"[Markdown] 已儲存：{md_path}")
+
+    html_path = save_html(records, site_url=site_url, date=today)
+    click.echo(f"[HTML] 已儲存：{html_path}")
 
     if not no_google_docs:
         try:
