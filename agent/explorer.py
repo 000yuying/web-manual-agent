@@ -115,6 +115,8 @@ def explore(
                 title=title,
                 description=analysis.description,
                 screenshot_path=screenshot_path,
+                how_to_use=analysis.how_to_use,
+                qa_notes=analysis.qa_notes,
                 steps=steps,
             ))
 
