@@ -99,6 +99,17 @@ def explore(
                     _, step_screenshot_path = session.take_screenshot(name=f"{slug}-step")
                     steps.append(Step(action=action_desc, screenshot_path=step_screenshot_path))
 
+            # 若此頁包含 fill 動作但無一成功替換帳密，給出警告（可能是登入頁但 selector 不符預期）
+            has_fill = any(a.get("type") == "fill" for a in analysis.next_actions)
+            credential_filled = any(
+                a.get("type") == "fill" and (
+                    any(kw in a.get("selector", "").lower() for kw in ("password", "passwd", "email", "user", "account"))
+                )
+                for a in analysis.next_actions
+            )
+            if has_fill and not credential_filled and (username or password):
+                print(f"[警告] 偵測到表單但未能識別帳密欄位，可能以訪客身份繼續：{url}")
+
             records.append(PageRecord(
                 url=url,
                 title=title,
