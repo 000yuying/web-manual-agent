@@ -29,7 +29,7 @@ def _check_groq_quota(api_key: str) -> None:
         limit_tokens = headers.get("x-ratelimit-limit-tokens", "?")
         reset_tokens = headers.get("x-ratelimit-reset-tokens", "?")
         click.echo(f"[Groq 用量] 剩餘請求：{remaining_req}　剩餘 tokens：{remaining_tokens}/{limit_tokens}　重置時間：{reset_tokens}")
-        if remaining_tokens != "?" and int(remaining_tokens) < 50000:
+        if remaining_tokens != "?" and int(remaining_tokens) < 5000:
             click.echo(f"[警告] Groq token 剩餘量偏低（{remaining_tokens}），可能中途失敗。建議等重置後再執行。", err=True)
             if not click.confirm("是否仍要繼續？"):
                 raise SystemExit(0)
