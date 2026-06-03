@@ -67,11 +67,6 @@ class BrowserSession:
         except Exception:
             return False
 
-    def fill_login(self, username: str, password: str, analysis_actions: list[dict]) -> bool:
-        for action in analysis_actions:
-            self.execute_action(action)
-        return True
-
     def __enter__(self):
         self.start()
         return self

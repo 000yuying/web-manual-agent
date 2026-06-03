@@ -65,4 +65,5 @@ def analyze_page(screenshot_bytes: bytes, url: str, api_key: str) -> VisionAnaly
             if attempt < 2:
                 time.sleep(2 ** attempt)
 
+    print(f"[警告] Claude Vision 分析失敗，已略過 AI 描述（URL：{url}）")
     return VisionAnalysis(description="", interactive_elements=[], next_actions=[])

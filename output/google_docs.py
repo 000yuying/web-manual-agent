@@ -8,6 +8,10 @@ from googleapiclient.http import MediaFileUpload
 
 from agent.recorder import PageRecord
 
+def _utf16_len(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
 SCOPES = [
     "https://www.googleapis.com/auth/documents",
     "https://www.googleapis.com/auth/drive.file",
@@ -93,14 +97,14 @@ def publish_to_google_docs(
                 "fields": "namedStyleType",
             }
         })
-        insert_index += len(heading)
+        insert_index += _utf16_len(heading)
 
         if record.description:
             desc = record.description + "\n"
             requests.append({
                 "insertText": {"location": {"index": insert_index}, "text": desc}
             })
-            insert_index += len(desc)
+            insert_index += _utf16_len(desc)
 
         image_id = _upload_image(drive_service, record.screenshot_path, folder_id)
         requests.append({
@@ -125,7 +129,7 @@ def publish_to_google_docs(
             requests.append({
                 "insertText": {"location": {"index": insert_index}, "text": step_text}
             })
-            insert_index += len(step_text)
+            insert_index += _utf16_len(step_text)
 
             step_image_id = _upload_image(drive_service, step.screenshot_path, folder_id)
             requests.append({
