@@ -1,9 +1,9 @@
-import base64
 import json
 import time
 from dataclasses import dataclass, field
 
-import anthropic
+from google import genai
+from google.genai import types
 
 
 SYSTEM_PROMPT = """你是一個 Web 應用程式分析專家，專門協助產生操作手冊。
@@ -28,33 +28,19 @@ class VisionAnalysis:
 
 
 def analyze_page(screenshot_bytes: bytes, url: str, api_key: str) -> VisionAnalysis:
-    client = anthropic.Anthropic(api_key=api_key)
-    image_data = base64.standard_b64encode(screenshot_bytes).decode("utf-8")
+    client = genai.Client(api_key=api_key)
+    prompt = f"{SYSTEM_PROMPT}\n\n目前頁面 URL：{url}"
+    image_part = types.Part.from_bytes(data=screenshot_bytes, mime_type="image/png")
 
     for attempt in range(3):
         try:
-            message = client.messages.create(
-                model="claude-sonnet-4-6",
-                max_tokens=1024,
-                system=SYSTEM_PROMPT,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "image",
-                                "source": {
-                                    "type": "base64",
-                                    "media_type": "image/png",
-                                    "data": image_data,
-                                },
-                            },
-                            {"type": "text", "text": f"目前頁面 URL：{url}"},
-                        ],
-                    }
-                ],
+            response = client.models.generate_content(
+                model="gemini-2.0-flash",
+                contents=[image_part, prompt],
             )
-            raw = message.content[0].text
+            raw = response.text.strip()
+            if raw.startswith("```"):
+                raw = raw.split("\n", 1)[1].rsplit("```", 1)[0].strip()
             data = json.loads(raw)
             return VisionAnalysis(
                 description=data.get("description", ""),
@@ -65,5 +51,5 @@ def analyze_page(screenshot_bytes: bytes, url: str, api_key: str) -> VisionAnaly
             if attempt < 2:
                 time.sleep(2 ** attempt)
 
-    print(f"[警告] Claude Vision 分析失敗，已略過 AI 描述（URL：{url}）")
+    print(f"[警告] Gemini Vision 分析失敗，已略過 AI 描述（URL：{url}）")
     return VisionAnalysis(description="", interactive_elements=[], next_actions=[])
