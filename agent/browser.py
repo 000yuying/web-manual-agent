@@ -1,5 +1,17 @@
+import io
 from pathlib import Path
+from PIL import Image
 from playwright.sync_api import sync_playwright, Page, Browser, BrowserContext
+
+
+def _compress_screenshot(raw_bytes: bytes, max_width: int = 1280, quality: int = 60) -> bytes:
+    img = Image.open(io.BytesIO(raw_bytes))
+    if img.width > max_width:
+        ratio = max_width / img.width
+        img = img.resize((max_width, int(img.height * ratio)), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=quality, optimize=True)
+    return buf.getvalue()
 
 
 class BrowserSession:
@@ -35,9 +47,10 @@ class BrowserSession:
         self._screenshot_counter += 1
         filename = f"{self._screenshot_counter:03d}-{name}.png" if name else f"{self._screenshot_counter:03d}.png"
         path = self.screenshots_dir / filename
-        screenshot_bytes = self.page.screenshot(full_page=True)
-        path.write_bytes(screenshot_bytes)
-        return screenshot_bytes, str(path)
+        raw_bytes = self.page.screenshot(full_page=True)
+        path.write_bytes(raw_bytes)
+        compressed = _compress_screenshot(raw_bytes)
+        return compressed, str(path)
 
     def get_page_title(self) -> str:
         return self.page.title()
