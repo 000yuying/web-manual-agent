@@ -21,9 +21,9 @@ def main(url: str, no_google_docs: bool):
     if username:
         password = click.prompt("密碼", hide_input=True)
 
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
+    api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
-        click.echo("[錯誤] 請在 .env 設定 ANTHROPIC_API_KEY", err=True)
+        click.echo("[錯誤] 請在 .env 設定 GEMINI_API_KEY", err=True)
         raise SystemExit(1)
 
     today = date.today().isoformat()

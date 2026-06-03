@@ -1,5 +1,3 @@
-import base64
-import pytest
 from unittest.mock import MagicMock, patch
 from agent.vision import VisionAnalysis, analyze_page
 
@@ -20,18 +18,18 @@ def test_vision_analysis_structure():
     assert len(result.interactive_elements) == 3
     assert result.next_actions[0]["type"] == "fill"
 
-@patch("agent.vision.anthropic.Anthropic")
-def test_analyze_page_calls_claude(mock_anthropic_cls):
+@patch("agent.vision.genai.Client")
+def test_analyze_page_calls_gemini(mock_client_cls):
     mock_client = MagicMock()
-    mock_anthropic_cls.return_value = mock_client
+    mock_client_cls.return_value = mock_client
 
-    mock_message = MagicMock()
-    mock_message.content = [MagicMock(text='''{
+    mock_response = MagicMock()
+    mock_response.text = '''{
         "description": "首頁，有導覽列與登入連結。",
         "interactive_elements": ["登入連結"],
         "next_actions": [{"type": "click", "selector": "a[href='/login']", "value": ""}]
-    }''')]
-    mock_client.messages.create.return_value = mock_message
+    }'''
+    mock_client.models.generate_content.return_value = mock_response
 
     result = analyze_page(
         screenshot_bytes=_fake_screenshot(),
@@ -41,14 +39,14 @@ def test_analyze_page_calls_claude(mock_anthropic_cls):
 
     assert result.description == "首頁，有導覽列與登入連結。"
     assert len(result.next_actions) == 1
-    mock_client.messages.create.assert_called_once()
+    mock_client.models.generate_content.assert_called_once()
 
-@patch("agent.vision.anthropic.Anthropic")
-def test_analyze_page_retries_on_failure(mock_anthropic_cls):
+@patch("agent.vision.genai.Client")
+def test_analyze_page_retries_on_failure(mock_client_cls):
     mock_client = MagicMock()
-    mock_anthropic_cls.return_value = mock_client
-    # 全失敗時回傳空結果
-    mock_client.messages.create.side_effect = Exception("always fail")
+    mock_client_cls.return_value = mock_client
+    mock_client.models.generate_content.side_effect = Exception("always fail")
+
     result = analyze_page(
         screenshot_bytes=_fake_screenshot(),
         url="https://example.com",
