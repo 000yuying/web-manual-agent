@@ -65,7 +65,12 @@ def analyze_page(screenshot_bytes: bytes, url: str, api_key: str) -> VisionAnaly
                 interactive_elements=data.get("interactive_elements", []),
                 next_actions=data.get("next_actions", []),
             )
-        except Exception:
+        except groq.RateLimitError as e:
+            wait = 60
+            print(f"[Rate Limit] 等待 {wait} 秒後重試（attempt {attempt+1}/3）...")
+            time.sleep(wait)
+        except Exception as e:
+            print(f"[Vision 錯誤] attempt {attempt+1}/3: {e}")
             if attempt < 2:
                 time.sleep(2 ** attempt)
 
