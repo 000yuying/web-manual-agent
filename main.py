@@ -3,6 +3,7 @@ from datetime import date
 from urllib.parse import urlparse
 
 import click
+import groq
 from dotenv import load_dotenv
 
 from agent.explorer import explore
@@ -11,6 +12,32 @@ from output.html_builder import save_html
 from output.google_docs import publish_to_google_docs
 
 load_dotenv()
+
+
+def _check_groq_quota(api_key: str) -> None:
+    client = groq.Groq(api_key=api_key)
+    try:
+        # 送一個極小的請求，從 response headers 取得剩餘用量
+        response = client.chat.completions.with_raw_response.create(
+            model="meta-llama/llama-4-scout-17b-16e-instruct",
+            messages=[{"role": "user", "content": "hi"}],
+            max_tokens=1,
+        )
+        headers = response.headers
+        remaining_req = headers.get("x-ratelimit-remaining-requests", "?")
+        remaining_tokens = headers.get("x-ratelimit-remaining-tokens", "?")
+        limit_tokens = headers.get("x-ratelimit-limit-tokens", "?")
+        reset_tokens = headers.get("x-ratelimit-reset-tokens", "?")
+        click.echo(f"[Groq 用量] 剩餘請求：{remaining_req}　剩餘 tokens：{remaining_tokens}/{limit_tokens}　重置時間：{reset_tokens}")
+        if remaining_tokens != "?" and int(remaining_tokens) < 50000:
+            click.echo(f"[警告] Groq token 剩餘量偏低（{remaining_tokens}），可能中途失敗。建議等重置後再執行。", err=True)
+            if not click.confirm("是否仍要繼續？"):
+                raise SystemExit(0)
+    except groq.RateLimitError:
+        click.echo("[錯誤] Groq 額度已耗盡，請等待重置（通常每天重置一次）。", err=True)
+        raise SystemExit(1)
+    except Exception as e:
+        click.echo(f"[警告] 無法查詢 Groq 用量：{e}")
 
 
 @click.command()
@@ -26,6 +53,8 @@ def main(url: str, no_google_docs: bool):
     if not api_key:
         click.echo("[錯誤] 請在 .env 設定 GROQ_API_KEY", err=True)
         raise SystemExit(1)
+
+    _check_groq_quota(api_key)
 
     today = date.today().isoformat()
     site_url = urlparse(url).netloc or url
